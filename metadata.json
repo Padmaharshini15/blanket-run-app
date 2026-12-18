@@ -1,0 +1,6 @@
+{
+  "name": "Blanket Run",
+  "description": "Humanitarian winter essentials coordination platform connecting donors, shelters, NGOs, and volunteers. Small Acts of Kindness. Warmer Lives.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
