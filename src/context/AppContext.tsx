@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { matchDonationViaLambdaApi } from '../services/apiClient';
 import {
   getSavedSessionUserId,
   loadStore,
@@ -30,7 +31,7 @@ interface AppContextValue {
   toggleUserActive: (targetUserId: string) => void;
   createDonation: (input: CreateDonationInput) => Donation;
   createShelterRequest: (input: CreateRequestInput) => ShelterRequest;
-  matchDonationToRequest: (donationId: string, requestId: string) => void;
+  matchDonationToRequest: (donationId: string, requestId: string) => Promise<{ usedBackend: boolean }>;
   claimTask: (taskId: string) => void;
   markTaskPickedUp: (taskId: string) => void;
   markTaskDelivered: (taskId: string) => void;
@@ -124,10 +125,52 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const matchDonationToRequest = useCallback(
-    (donationId: string, requestId: string) => {
+    async (donationId: string, requestId: string): Promise<{ usedBackend: boolean }> => {
       if (!currentUser) throw new Error('Not authenticated.');
+      if (currentUser.role !== 'ADMIN') {
+        throw new Error('Only administrators can match donations to shelter requests.');
+      }
+
+      const currentStore = loadStore();
+      const donation = currentStore.donations.find((d) => d.id === donationId);
+      const request = currentStore.requests.find((r) => r.id === requestId);
+
+      if (!donation) throw new Error('Donation not found.');
+      if (!request) throw new Error('Shelter request not found.');
+
+      const apiOutcome = await matchDonationViaLambdaApi({
+        donationId: donation.id,
+        requestId: request.id,
+        itemType: donation.itemType,
+        requestItemType: request.itemType,
+        donationQuantity: donation.quantity,
+        requestQuantityRequired: request.quantityRequired,
+        requestQuantityMatched: request.quantityMatched,
+        donationStatus: donation.status,
+        requestStatus: request.status,
+      });
+
+      if (apiOutcome.status === 'REJECTED') {
+        throw new Error(apiOutcome.message);
+      }
+
+      if (apiOutcome.status === 'MATCHED') {
+        const { match } = apiOutcome.data;
+        const nextStore = storageService.matchDonationToRequest(currentUser, donationId, requestId, {
+          taskId: match.taskId,
+          matchedAt: match.matchedAt,
+          matchedQuantity: match.matchedQuantity,
+          newRequestStatus: match.newRequestStatus,
+          source: 'AWS_LAMBDA',
+        });
+        setStore(nextStore);
+        return { usedBackend: true };
+      }
+
+      // Fallback to local engine when AWS SAM endpoint is unconfigured or offline
       const nextStore = storageService.matchDonationToRequest(currentUser, donationId, requestId);
       setStore(nextStore);
+      return { usedBackend: false };
     },
     [currentUser]
   );

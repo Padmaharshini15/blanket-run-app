@@ -21,6 +21,7 @@ export function MatchDonationModal({
   const { store, matchDonationToRequest } = useApp();
   const { showToast } = useToast();
   const [error, setError] = useState('');
+  const [submittingId, setSubmittingId] = useState<string | null>(null);
 
   if (mode === 'BY_REQUEST' && !request) return null;
   if (mode === 'BY_DONATION' && !donation) return null;
@@ -42,17 +43,20 @@ export function MatchDonationModal({
       )
     : [];
 
-  const handleMatch = (donationId: string, requestId: string) => {
+  const handleMatch = async (donationId: string, requestId: string) => {
     setError('');
+    setSubmittingId(mode === 'BY_REQUEST' ? donationId : requestId);
     try {
-      matchDonationToRequest(donationId, requestId);
+      const { usedBackend } = await matchDonationToRequest(donationId, requestId);
       showToast(
-        'Donation matched successfully',
+        usedBackend ? 'Donation matched via AWS Lambda API' : 'Donation matched (LocalStorage fallback)',
         'An open delivery task is now available for volunteers to claim.'
       );
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to match donation.');
+    } finally {
+      setSubmittingId(null);
     }
   };
 
@@ -142,12 +146,12 @@ export function MatchDonationModal({
                         </div>
                         <button
                           type="button"
-                          disabled={wouldOverFulfill}
+                          disabled={wouldOverFulfill || submittingId !== null}
                           onClick={() => handleMatch(don.id, request.id)}
                           className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#173D5B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1F4F75] disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap shrink-0"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          <span>Match & Create Task</span>
+                          <span>{submittingId === don.id ? 'Matching...' : 'Match & Create Task'}</span>
                         </button>
                       </div>
                     );
@@ -189,12 +193,12 @@ export function MatchDonationModal({
                         </div>
                         <button
                           type="button"
-                          disabled={wouldOverFulfill}
+                          disabled={wouldOverFulfill || submittingId !== null}
                           onClick={() => handleMatch(donation.id, req.id)}
                           className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#173D5B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1F4F75] disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap shrink-0"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          <span>Match & Create Task</span>
+                          <span>{submittingId === req.id ? 'Matching...' : 'Match & Create Task'}</span>
                         </button>
                       </div>
                     );

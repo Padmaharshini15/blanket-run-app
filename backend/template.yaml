@@ -1,0 +1,55 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Blanket Run Humanitarian Logistics — AWS SAM Backend.
+  Exposes a Python Lambda function via Amazon API Gateway for validated
+  donation-to-shelter request matching.
+
+Parameters:
+  AllowedOrigin:
+    Type: String
+    Default: http://localhost:3000
+    Description: CORS origin allowed to call the matching API (local Vite dev server by default).
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 10
+    MemorySize: 128
+    Architectures:
+      - x86_64
+    Environment:
+      Variables:
+        ALLOWED_ORIGIN: !Ref AllowedOrigin
+
+Resources:
+  BlanketRunApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: Prod
+      Cors:
+        AllowMethods: "'POST,OPTIONS'"
+        AllowHeaders: "'Content-Type,Authorization'"
+        AllowOrigin: !Sub "'${AllowedOrigin}'"
+
+  MatchDonationFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: match_donation.lambda_handler
+      Description: Validates donation and shelter request quantities and computes matched allocations.
+      Events:
+        MatchDonationPost:
+          Type: Api
+          Properties:
+            RestApiId: !Ref BlanketRunApi
+            Path: /match
+            Method: post
+
+Outputs:
+  MatchApiEndpoint:
+    Description: API Gateway endpoint URL for the Blanket Run donation matching Lambda
+    Value: !Sub "https://${BlanketRunApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/match"
+  MatchDonationFunctionArn:
+    Description: ARN of the MatchDonation Lambda function
+    Value: !GetAtt MatchDonationFunction.Arn

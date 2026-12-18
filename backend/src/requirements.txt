@@ -1,0 +1,1 @@
+# MatchDonationFunction uses Python 3.12 standard library only for minimal cold-start latency.

@@ -1,0 +1,7 @@
+{
+  "httpMethod": "POST",
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": "{\"donationId\":\"don_1006\",\"requestId\":\"req_2006\",\"itemType\":\"Sweater\",\"requestItemType\":\"Sweater\",\"donationQuantity\":-5,\"requestQuantityRequired\":10,\"requestQuantityMatched\":0}"
+}

@@ -282,7 +282,18 @@ export const storageService = {
     return { store: nextStore, request };
   },
 
-  matchDonationToRequest(admin: User, donationId: string, requestId: string): BlanketRunStore {
+  matchDonationToRequest(
+    admin: User,
+    donationId: string,
+    requestId: string,
+    backendOverride?: {
+      taskId?: string;
+      matchedAt?: string;
+      matchedQuantity?: number;
+      newRequestStatus?: ShelterRequest['status'];
+      source?: 'AWS_LAMBDA' | 'LOCAL_STORAGE';
+    }
+  ): BlanketRunStore {
     if (admin.role !== 'ADMIN') {
       throw new Error('Only administrators can match donations to shelter requests.');
     }
@@ -316,9 +327,10 @@ export const storageService = {
       );
     }
 
-    const now = new Date().toISOString();
+    const now = backendOverride?.matchedAt || new Date().toISOString();
+    const matchedQty = backendOverride?.matchedQuantity ?? donation.quantity;
     const task: DeliveryTask = {
-      id: generateId('tsk'),
+      id: backendOverride?.taskId || generateId('tsk'),
       donationId: donation.id,
       requestId: request.id,
       donorId: donation.donorId,
@@ -329,7 +341,7 @@ export const storageService = {
       shelterContactPerson: request.contactPerson,
       shelterPhone: request.phone,
       itemType: donation.itemType,
-      quantity: donation.quantity,
+      quantity: matchedQty,
       urgency: request.urgency,
       pickupAddress: donation.pickupAddress,
       pickupCity: donation.city,
@@ -341,8 +353,10 @@ export const storageService = {
       createdAt: now,
     };
 
-    const nextMatched = request.quantityMatched + donation.quantity;
-    const nextRequestStatus = nextMatched >= request.quantityRequired ? 'MATCHED' : 'PARTIALLY_MATCHED';
+    const nextMatched = request.quantityMatched + matchedQty;
+    const nextRequestStatus =
+      backendOverride?.newRequestStatus ||
+      (nextMatched >= request.quantityRequired ? 'MATCHED' : 'PARTIALLY_MATCHED');
 
     const donations = store.donations.map((d) =>
       d.id === donation.id
@@ -369,6 +383,8 @@ export const storageService = {
         : r
     );
 
+    const sourceTag = backendOverride?.source === 'AWS_LAMBDA' ? ' (via AWS Lambda API)' : '';
+
     const nextStore: BlanketRunStore = {
       ...store,
       donations,
@@ -378,7 +394,7 @@ export const storageService = {
         actorName: admin.name,
         actorRole: admin.role,
         action: 'Matched Donation',
-        summary: `Matched ${donation.quantity} ${donation.itemType}(s) from ${donation.donorName} to ${request.shelterName}.`,
+        summary: `Matched ${matchedQty} ${donation.itemType}(s) from ${donation.donorName} to ${request.shelterName}${sourceTag}.`,
       }),
     };
 
