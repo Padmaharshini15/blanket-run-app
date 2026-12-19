@@ -1,61 +1,89 @@
-# Blanket Run – Winter Essentials Donation & Logistics Platform
+# BlanketRun – Winter Essentials Donation & Logistics Platform
 
-**Connecting donors, shelters, NGOs, and volunteers to deliver winter essentials to people in need.**
+BlanketRun is a web-based platform designed to connect donors, shelters, NGOs, and volunteers to coordinate winter-essential donations and deliveries.
 
-## About the Project
+The platform helps manage donation listings, shelter requests, donation matching, delivery coordination, and impact tracking.
 
-Blanket Run is a web-based winter relief coordination platform designed to simplify the process of donating, requesting, matching, and delivering essential supplies such as blankets and jackets.
+## Features
 
-The platform connects donors with shelters and NGOs while enabling volunteers to coordinate pickups and deliveries. It provides a centralized workflow to improve transparency, reduce coordination gaps, and track community impact.
-
-## Problem Statement
-
-During winter, many vulnerable communities lack access to essential supplies. Donations and requests are often coordinated manually, making it difficult to track available resources, manage distribution, and ensure timely delivery.
-
-Blanket Run aims to address these challenges through a centralized digital platform.
-
-## Key Features
-
-- **Role-Based Authentication:** Separate access for Admins, Donors, Shelters/NGOs, and Volunteers.
-- **Donation Management:** Donors can contribute winter essentials and track their donations.
-- **Supply Requests:** Shelters and NGOs can request the supplies they need.
-- **Donation Matching:** Admins can match available donations with shelter requests.
-- **Volunteer Coordination:** Volunteers can manage assigned pickup and delivery tasks.
-- **Delivery Tracking:** Track the progress of donations through the delivery workflow.
-- **Impact Analytics:** View donation and delivery statistics.
-- **Responsive Interface:** User-friendly interface for different screen sizes.
-
-## User Roles
-
-| Role | Responsibilities |
-|---|---|
-| Admin | Manage users, match donations, coordinate tasks, and monitor deliveries |
-| Donor | Submit and track donations |
-| Shelter / NGO | Create and manage supply requests |
-| Volunteer | View and manage assigned delivery tasks |
+- Role-based access for Admin, Donor, Shelter, and Volunteer.
+- User registration and login.
+- Donation creation and management.
+- Shelter request management.
+- Admin-controlled donation matching.
+- Volunteer pickup and delivery coordination.
+- Donation tracking and impact dashboard.
+- Local demo data persistence using browser LocalStorage.
 
 ## Technology Stack
 
 **Frontend**
-- React
+- React 19
 - TypeScript
 - Vite
-- CSS
+- Tailwind CSS
 
-**Data Management**
-- Browser LocalStorage for the current demonstration
-- Centralized data service for application state and workflow management
+**Backend**
+- AWS Lambda
+- AWS SAM
+- Python 3.12
+- API Gateway (local SAM API)
 
-**Cloud Integration**
-- AWS integration planned as part of the hackathon implementation.
+**Development & Testing**
+- Docker
+- Python unittest
+- Git and GitHub
 
-## Application Workflow
+## AWS Integration
 
-1. Donors register and submit winter essentials donations.
-2. Shelters and NGOs create requests for required supplies.
-3. Admin reviews available donations and matches them with requests.
-4. Volunteers coordinate pickup and delivery.
-5. Delivery status is updated and impact statistics are tracked.
+BlanketRun includes an AWS Lambda-based donation matching API.
+
+The Lambda function:
+- Validates donation and shelter request quantities.
+- Checks item-type compatibility.
+- Prevents duplicate assignments.
+- Prevents over-fulfillment.
+- Returns matching results through an API response.
+
+The backend was built and tested locally using AWS SAM CLI and Docker.
+
+**Note:** The AWS Lambda API has been tested locally. A live AWS cloud deployment is not currently configured.
+
+## Run Locally
+
+### Frontend
+
+```bash
+npm install
+npm run dev
+```
+
+Frontend: `http://localhost:3000`
+
+### Backend
+
+Install AWS SAM CLI and Docker Desktop, then run:
+
+```bash
+sam build -t backend/template.yaml
+sam local start-api --template .aws-sam/build/template.yaml --port 3001
+```
+
+Local API endpoint:
+
+`http://127.0.0.1:3001/match`
+
+Configure the frontend environment variable in `.env.local`:
+
+```env
+VITE_MATCH_API_URL=http://127.0.0.1:3001/match
+```
+
+### Run Backend Tests
+
+```bash
+python -m unittest discover -s backend/tests -v
+```
 
 ## Demo Accounts
 
@@ -66,62 +94,21 @@ Blanket Run aims to address these challenges through a centralized digital platf
 | Shelter | shelter@blanketrun.com | Shelter@123 |
 | Volunteer | volunteer@blanketrun.com | Volunteer@123 |
 
-**Note:** These are demonstration credentials for the current prototype. Do not use them in a production deployment.
-
-## Getting Started
-
-### Prerequisites
-- Node.js
-- npm
-- Git
-
-### Installation
-
-```bash
-git clone https://github.com/Padmaharshini15/blanket-run-app.git
-cd blanket-run-app
-npm install
-```
-
-### Run the Application
-
-```bash
-npm run dev
-```
-
-Open the local URL displayed in your terminal to access the application.
-
-### Build for Production
-
-```bash
-npm run build
-```
-
-## Current Implementation Status
-
-- [x] Role-based application interfaces
-- [x] Donation management
-- [x] Shelter request management
-- [x] Admin donation matching
-- [x] Volunteer task management
-- [x] Delivery workflow
-- [x] Local demonstration data storage
-- [ ] AWS integration
-- [ ] Production backend and persistent database
-
-## Future Enhancements
-
-- AWS-powered backend and cloud storage
-- Secure production authentication
-- Real-time delivery notifications
-- Location-based volunteer assignment
-- Advanced impact analytics
-- Persistent database integration
+These are demo credentials for local testing only.
 
 ## Project Goal
 
-To make winter relief distribution more organized, transparent, and accessible by connecting people who want to help with communities that need support.
+To improve winter donation coordination by connecting people who want to donate with shelters that need essential supplies, while making volunteer-based delivery easier to manage.
 
----
+## Future Enhancements
 
-**Built with the goal of making every donation count.** ❤️
+- Live AWS cloud deployment.
+- Persistent cloud database integration.
+- Real-time delivery notifications.
+- Enhanced analytics and reporting.
+
+## Author
+
+**Padmaharshini A.**
+
+GitHub: https://github.com/Padmaharshini15
